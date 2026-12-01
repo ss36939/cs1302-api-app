@@ -11,4 +11,5 @@ module cs1302uga.api {
     opens cs1302.api;
     opens cs1302.api.example;
     opens cs1302.api.animechan;
+    opens cs1302.api.kitsu;
 } // module
