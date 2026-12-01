@@ -11,9 +11,6 @@ import javafx.stage.Stage;
 
 // These are my API related Imports
 
-import cs1302.api.animechan.AnimeChanApi;
-import cs1302.api.animechan.AnimeChanResponse;
-import java.io.IOException;
 
 /**
  * An application that retrieves anime information and quotes
@@ -37,20 +34,6 @@ public class ApiApp extends Application {
     public void start(Stage stage) {
 
         this.stage = stage;
-
-        System.out.println("BEFORE ANIMECHAN");
-
-        try {
-            AnimeChanResponse response = AnimeChanApi.getRandomQuote();
-
-            System.out.println("AFTER ANIMECHAN");
-            System.out.println("Anime: " + response.data.anime.name);
-            System.out.println("Character: " + response.data.character.name);
-            System.out.println("Quote: " + response.data.content);
-        } catch (IOException | InterruptedException e) {
-            System.err.println("Error accessing AnimeChan API.");
-            e.printStackTrace();
-        }
 
         Label title = new Label("Anime Search");
 
