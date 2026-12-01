@@ -2,27 +2,34 @@ package cs1302.api;
 
 import javafx.application.Application;
 import javafx.application.Platform;
-import javafx.scene.control.Label;
-import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
-import javafx.scene.layout.VBox;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
+import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
+// These are my API related Imports
+
+import cs1302.api.animechan.AnimeChanApi;
+import cs1302.api.animechan.AnimeChanResponse;
+import java.io.IOException;
+
 /**
- * REPLACE WITH NON-SHOUTING DESCRIPTION OF YOUR APP.
+ * An application that retrieves anime information and quotes
+ * using multiple web APIs.
  */
 public class ApiApp extends Application {
+
     Stage stage;
     Scene scene;
     VBox root;
 
     /**
-     * Constructs an {@code ApiApp} object. This default (i.e., no argument)
-     * constructor is executed in Step 2 of the JavaFX Application Life-Cycle.
+     * Constructs an {@code ApiApp} object.
      */
     public ApiApp() {
-        root = new VBox();
+        root = new VBox(10);
     } // ApiApp
 
     /** {@inheritDoc} */
@@ -31,24 +38,41 @@ public class ApiApp extends Application {
 
         this.stage = stage;
 
-        // demonstrate how to load local asset using "file:resources/"
-        Image bannerImage = new Image("file:resources/readme-banner.png");
-        ImageView banner = new ImageView(bannerImage);
-        banner.setPreserveRatio(true);
-        banner.setFitWidth(640);
+        System.out.println("BEFORE ANIMECHAN");
 
-        // some labels to display information
-        Label notice = new Label("Modify the starter code to suit your needs.");
+        try {
+            AnimeChanResponse response = AnimeChanApi.getRandomQuote();
 
-        // setup scene
-        root.getChildren().addAll(banner, notice);
-        scene = new Scene(root);
+            System.out.println("AFTER ANIMECHAN");
+            System.out.println("Anime: " + response.data.anime.name);
+            System.out.println("Character: " + response.data.character.name);
+            System.out.println("Quote: " + response.data.content);
+        } catch (IOException | InterruptedException e) {
+            System.err.println("Error accessing AnimeChan API.");
+            e.printStackTrace();
+        }
 
-        // setup stage
-        stage.setTitle("ApiApp!");
+        Label title = new Label("Anime Search");
+
+        TextField searchField = new TextField();
+        searchField.setPromptText("Enter an anime title");
+
+        Button searchButton = new Button("Search");
+
+        Label resultLabel = new Label("Search results will appear here.");
+
+        root.getChildren().addAll(
+            title,
+            searchField,
+            searchButton,
+            resultLabel
+        );
+
+        scene = new Scene(root, 640, 480);
+
+        stage.setTitle("Anime Search");
         stage.setScene(scene);
         stage.setOnCloseRequest(event -> Platform.exit());
-        stage.sizeToScene();
         stage.show();
 
     } // start
