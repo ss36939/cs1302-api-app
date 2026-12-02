@@ -40,6 +40,15 @@ public class ApiApp extends Application {
     Label characterLabel;
     Button quoteButton;
 
+    TextField guessField;
+    Button guessButton;
+    Label feedbackLabel;
+    Label scoreLabel;
+
+    String currentCharacter;
+    int correctGuesses;
+    int totalGuesses;
+
     /**
      * Constructs an {@code ApiApp} object.
      */
@@ -71,6 +80,10 @@ public class ApiApp extends Application {
             quoteTitle,
             quoteLabel,
             characterLabel,
+            guessField,
+            guessButton,
+            feedbackLabel,
+            scoreLabel,
             quoteButton
         );
 
@@ -121,13 +134,24 @@ public class ApiApp extends Application {
     } // setupAnimeInformation
 
     /**
-     * Sets up the controls used to display anime quotes.
+     * Sets up the controls used for the quote guessing game.
      */
     private void setupQuoteInformation() {
-        quoteLabel = new Label("Click the button to get a random quote.");
+        quoteLabel = new Label("Click New Quote to start the game.");
         quoteLabel.setWrapText(true);
 
-        characterLabel = new Label("Character: --");
+        characterLabel = new Label("Anime: --");
+
+        guessField = new TextField();
+        guessField.setPromptText("Enter the character's name");
+
+        guessButton = new Button("Guess");
+        guessButton.setOnAction(event -> checkGuess());
+        guessButton.setDisable(true);
+
+        feedbackLabel = new Label();
+
+        scoreLabel = new Label("Score: 0 / 0");
 
         quoteButton = new Button("New Quote");
         quoteButton.setOnAction(event -> getRandomQuote());
@@ -197,7 +221,7 @@ public class ApiApp extends Application {
     } // getRandomQuote
 
     /**
-     * Updates the interface with a random anime quote.
+     * Updates the interface with a new quote.
      *
      * @param response the response returned by AnimeChan
      */
@@ -205,10 +229,41 @@ public class ApiApp extends Application {
         quoteLabel.setText("\"" + response.data.content + "\"");
 
         characterLabel.setText(
-            "- " + response.data.character.name
-            + " (" + response.data.anime.name + ")"
+            "Anime: " + response.data.anime.name
         );
+
+        currentCharacter = response.data.character.name;
+
+        guessField.clear();
+        feedbackLabel.setText("");
+        guessButton.setDisable(false);
     } // updateQuoteInformation
+
+    /**
+     * Checks the player's character guess.
+     */
+    private void checkGuess() {
+        String guess = guessField.getText().trim();
+
+        if (guess.isEmpty()) {
+            feedbackLabel.setText("Enter a character name first.");
+            return;
+        }
+
+        totalGuesses++;
+
+        if (guess.equalsIgnoreCase(currentCharacter)) {
+            correctGuesses++;
+            feedbackLabel.setText("Correct! " + currentCharacter);
+            guessButton.setDisable(true);
+        } else {
+            feedbackLabel.setText("Not quite. Try again!");
+        }
+
+        scoreLabel.setText(
+            "Score: " + correctGuesses + " / " + totalGuesses
+        );
+    } // checkGuess
 
     /**
      * Updates the interface with anime search results.
