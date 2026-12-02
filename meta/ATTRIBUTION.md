@@ -7,6 +7,9 @@ author. Please keep this file organized using Markdown. If you click on
 this file in your GitHub repository website, then you will see that the
 Markdown is transformed into nice-looking HTML.
 
+
+    Uhhh so I don't have any assets that need attribution :)
+
 ### Authored Assets
 
 * Example 1 Asset Name
