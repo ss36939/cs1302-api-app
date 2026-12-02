@@ -1,26 +1,44 @@
 package cs1302.api;
 
+import cs1302.api.animechan.AnimeChanApi;
+import cs1302.api.animechan.AnimeChanResponse;
+import cs1302.api.kitsu.KitsuApi;
+import cs1302.api.kitsu.KitsuResponse;
 import javafx.application.Application;
 import javafx.application.Platform;
+import javafx.geometry.Insets;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
-// These are my API related Imports
-
-
 /**
- * An application that retrieves anime information and quotes
- * using multiple web APIs.
+ * An application for searching anime information and displaying anime quotes.
  */
 public class ApiApp extends Application {
 
     Stage stage;
     Scene scene;
     VBox root;
+
+    TextField searchField;
+    Button searchButton;
+
+    ImageView posterView;
+    Label titleLabel;
+    Label ratingLabel;
+    Label episodesLabel;
+    TextArea synopsisArea;
+
+    Label quoteLabel;
+    Label characterLabel;
+    Button quoteButton;
 
     /**
      * Constructs an {@code ApiApp} object.
@@ -32,32 +50,191 @@ public class ApiApp extends Application {
     /** {@inheritDoc} */
     @Override
     public void start(Stage stage) {
-
         this.stage = stage;
 
-        Label title = new Label("Anime Search");
+        Label appTitle = new Label("Anime Explorer");
+        HBox searchBox = createSearchBox();
+        setupAnimeInformation();
 
-        TextField searchField = new TextField();
-        searchField.setPromptText("Enter an anime title");
+        Label quoteTitle = new Label("Random Anime Quote");
+        setupQuoteInformation();
 
-        Button searchButton = new Button("Search");
-
-        Label resultLabel = new Label("Search results will appear here.");
-
+        root.setPadding(new Insets(15));
         root.getChildren().addAll(
-            title,
-            searchField,
-            searchButton,
-            resultLabel
+            appTitle,
+            searchBox,
+            posterView,
+            titleLabel,
+            ratingLabel,
+            episodesLabel,
+            synopsisArea,
+            quoteTitle,
+            quoteLabel,
+            characterLabel,
+            quoteButton
         );
 
-        scene = new Scene(root, 640, 480);
+        scene = new Scene(root, 640, 700);
 
-        stage.setTitle("Anime Search");
+        stage.setTitle("Anime Explorer");
         stage.setScene(scene);
         stage.setOnCloseRequest(event -> Platform.exit());
         stage.show();
-
     } // start
+
+    /**
+     * Creates the anime search controls.
+     *
+     * @return the search controls
+     */
+    private HBox createSearchBox() {
+        searchField = new TextField();
+        searchField.setPromptText("Enter an anime title");
+
+        searchButton = new Button("Search");
+        searchButton.setOnAction(event -> searchAnime());
+
+        HBox searchBox = new HBox(10);
+        searchBox.getChildren().addAll(searchField, searchButton);
+
+        return searchBox;
+    } // createSearchBox
+
+    /**
+     * Sets up the controls used to display anime information.
+     */
+    private void setupAnimeInformation() {
+        posterView = new ImageView();
+        posterView.setFitWidth(200);
+        posterView.setFitHeight(280);
+        posterView.setPreserveRatio(true);
+
+        titleLabel = new Label("Anime Title");
+        ratingLabel = new Label("Rating: --");
+        episodesLabel = new Label("Episodes: --");
+
+        synopsisArea = new TextArea();
+        synopsisArea.setPromptText("Anime synopsis will appear here.");
+        synopsisArea.setWrapText(true);
+        synopsisArea.setEditable(false);
+        synopsisArea.setPrefRowCount(6);
+    } // setupAnimeInformation
+
+    /**
+     * Sets up the controls used to display anime quotes.
+     */
+    private void setupQuoteInformation() {
+        quoteLabel = new Label("Click the button to get a random quote.");
+        quoteLabel.setWrapText(true);
+
+        characterLabel = new Label("Character: --");
+
+        quoteButton = new Button("New Quote");
+        quoteButton.setOnAction(event -> getRandomQuote());
+    } // setupQuoteInformation
+
+    /**
+     * Searches for an anime using the Kitsu API.
+     */
+    private void searchAnime() {
+        String animeName = searchField.getText().trim();
+
+        if (animeName.isEmpty()) {
+            titleLabel.setText("Please enter an anime title.");
+            return;
+        }
+
+        searchButton.setDisable(true);
+        titleLabel.setText("Searching...");
+
+        Thread searchThread = new Thread(() -> {
+            try {
+                KitsuResponse response = KitsuApi.search(animeName);
+
+                Platform.runLater(() -> {
+                    updateAnimeInformation(response);
+                    searchButton.setDisable(false);
+                });
+            } catch (Exception e) {
+                Platform.runLater(() -> {
+                    titleLabel.setText("Unable to retrieve anime.");
+                    searchButton.setDisable(false);
+                });
+                e.printStackTrace();
+            }
+        });
+
+        searchThread.setDaemon(true);
+        searchThread.start();
+    } // searchAnime
+
+    /**
+     * Gets a random anime quote using the AnimeChan API.
+     */
+    private void getRandomQuote() {
+        quoteButton.setDisable(true);
+        quoteLabel.setText("Loading quote...");
+
+        Thread quoteThread = new Thread(() -> {
+            try {
+                AnimeChanResponse response = AnimeChanApi.getRandomQuote();
+
+                Platform.runLater(() -> {
+                    updateQuoteInformation(response);
+                    quoteButton.setDisable(false);
+                });
+            } catch (Exception e) {
+                Platform.runLater(() -> {
+                    quoteLabel.setText("Unable to retrieve quote.");
+                    quoteButton.setDisable(false);
+                });
+                e.printStackTrace();
+            }
+        });
+
+        quoteThread.setDaemon(true);
+        quoteThread.start();
+    } // getRandomQuote
+
+    /**
+     * Updates the interface with a random anime quote.
+     *
+     * @param response the response returned by AnimeChan
+     */
+    private void updateQuoteInformation(AnimeChanResponse response) {
+        quoteLabel.setText("\"" + response.data.content + "\"");
+
+        characterLabel.setText(
+            "- " + response.data.character.name
+            + " (" + response.data.anime.name + ")"
+        );
+    } // updateQuoteInformation
+
+    /**
+     * Updates the interface with anime search results.
+     *
+     * @param response the response returned by Kitsu
+     */
+    private void updateAnimeInformation(KitsuResponse response) {
+        if (response.data.length == 0) {
+            titleLabel.setText("No anime found.");
+            return;
+        }
+
+        titleLabel.setText(response.data[0].attributes.canonicalTitle);
+
+        ratingLabel.setText(
+            "Rating: " + response.data[0].attributes.averageRating
+        );
+
+        episodesLabel.setText(
+            "Episodes: " + response.data[0].attributes.episodeCount
+        );
+
+        synopsisArea.setText(response.data[0].attributes.synopsis);
+
+        String posterUrl = response.data[0].attributes.posterImage.medium;
+        posterView.setImage(new Image(posterUrl));
+    } // updateAnimeInformation
 
 } // ApiApp
